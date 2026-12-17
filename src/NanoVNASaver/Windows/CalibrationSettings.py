@@ -25,7 +25,6 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from ..Calibration import Calibration
 from ..Settings.Sweep import SweepMode
 from ..Touchstone import Touchstone
-from .Defaults import make_scrollable
 from .ui import get_window_icon
 
 logger = logging.getLogger(__name__)
@@ -59,13 +58,40 @@ class CalibrationWindow(QtWidgets.QWidget):
 
         QtGui.QShortcut(QtCore.Qt.Key.Key_Escape, self, self.hide)
 
-        top_layout = QtWidgets.QHBoxLayout()
+        layout = QtWidgets.QVBoxLayout(self)
+        self.btn_automatic = QtWidgets.QPushButton("Calibration assistant")
+        self.btn_automatic.setMinimumHeight(46)
+        self.btn_automatic.setDefault(True)
+        self.btn_automatic.setStyleSheet("""
+            QPushButton {
+                background-color: #0866d6;
+                color: white;
+                font-size: 15pt;
+                font-weight: bold;
+                border: 2px solid transparent;
+                border-radius: 9px;
+            }
+            QPushButton:focus { border-color: palette(text); }
+            QPushButton:pressed { background-color: #004ba8; }
+            QPushButton:disabled { background-color: palette(mid); }
+        """)
+        self.btn_automatic.clicked.connect(self.automaticCalibration)
+        layout.addWidget(self.btn_automatic)
+
+        area = QtWidgets.QScrollArea()
+        area.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        area.setWidgetResizable(True)
+        panel = QtWidgets.QWidget()
+        area.setWidget(panel)
+        layout.addWidget(area)
+        self.resize(640, 480)
+
+        top_layout = QtWidgets.QHBoxLayout(panel)
+        top_layout.setContentsMargins(0, 0, 0, 0)
         left_layout = QtWidgets.QVBoxLayout()
         right_layout = QtWidgets.QVBoxLayout()
         top_layout.addLayout(left_layout)
         top_layout.addLayout(right_layout)
-
-        make_scrollable(self, top_layout)
 
         calibration_status_group = QtWidgets.QGroupBox("Active calibration")
         calibration_status_layout = QtWidgets.QFormLayout()
@@ -116,11 +142,6 @@ class CalibrationWindow(QtWidgets.QWidget):
         calibration_control_layout.addRow(
             "Offset delay", self.input_offset_delay
         )
-
-        self.btn_automatic = QtWidgets.QPushButton("Calibration assistant")
-        self.btn_automatic.setMinimumHeight(20)
-        calibration_control_layout.addRow(self.btn_automatic)
-        self.btn_automatic.clicked.connect(self.automaticCalibration)
 
         apply_reset_layout = QtWidgets.QHBoxLayout()
 

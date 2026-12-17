@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QApplication, QFileDialog
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
 from NanoVNASaver import NanoVNASaver
 from NanoVNASaver.Defaults import APP_SETTINGS, AppSettings
@@ -63,6 +63,18 @@ def test_marker_stats_fit_the_selected_fields(window):
         marker.setFieldSelection(fields)
         window.resize(original_size)
         QApplication.processEvents()
+
+
+def test_calibration_assistant_opens_from_top_button(window):
+    calibration = window.windows["calibration"]
+    button = calibration.btn_automatic
+    assert calibration.layout().itemAt(0).widget() is button
+    with patch.object(
+        QMessageBox, "exec", return_value=QMessageBox.StandardButton.Cancel
+    ) as intro:
+        button.click()
+        intro.assert_called_once()
+    assert button.isEnabled()
 
 
 def test_calibration_warning_tracks_both_sweep_limits(window):
