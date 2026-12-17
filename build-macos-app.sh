@@ -7,6 +7,23 @@ if [[ $(uname -s) != Darwin ]]; then
     exit 1
 fi
 
+# Render the shared vector at every standard and Retina app icon size.
+iconset=build/NanoVNASaver.iconset
+mkdir -p "$iconset"
+for size in 16 32 128 256 512; do
+    for scale in 1 2; do
+        pixels=$((size * scale))
+        name="icon_${size}x${size}"
+        if [[ $scale == 2 ]]; then
+            name+=@2x
+        fi
+        sips -s format png -z "$pixels" "$pixels" \
+            src/NanoVNASaver/Windows/ui/icon.svg \
+            --out "$iconset/$name.png" >/dev/null
+    done
+done
+iconutil -c icns "$iconset" -o build/NanoVNASaver.icns
+
 # Keep the build interpreter separate from the developer's virtual environment.
 export UV_PROJECT_ENVIRONMENT="$PWD/build/macos-venv"
 uv run --locked --python 3.12 --reinstall-package NanoVNASaver \

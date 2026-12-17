@@ -23,7 +23,7 @@ app = BUNDLE(
     analysis.binaries,
     analysis.datas,
     name="NanoVNASaver.app",
-    icon="NanoVNASaver_48x48.icns",
+    icon="build/NanoVNASaver.icns",
     bundle_identifier="com.auvilabs.NanoVNASaver",
     version=release.base_version,
     info_plist={
