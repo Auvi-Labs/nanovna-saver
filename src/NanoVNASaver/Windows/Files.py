@@ -71,55 +71,64 @@ class FilesWindow(QtWidgets.QWidget):
 
         file_window_layout.addWidget(save_file_control_box)
 
-        btn_open_file_window = QtWidgets.QPushButton("Files ...")
-        btn_open_file_window.clicked.connect(
-            lambda: self.app.display_window("file")
-        )
+    def exportFile(
+        self, nr_params: int = 1, parent: QtWidgets.QWidget | None = None
+    ):
+        if parent is None:
+            parent = self
 
-    def exportFile(self, nr_params: int = 1):
-        if len(self.app.data.s11) == 0:
+        # A continuous sweep can change while the save dialog is open.
+        ts = Touchstone()
+        with self.app.dataLock:
+            ts.s11 = self.app.data.s11.copy()
+            if nr_params == 4:
+                ts.s21 = self.app.data.s21.copy()
+
+        if not ts.s11:
             QtWidgets.QMessageBox.warning(
-                self, "No data to save", "There is no data to save."
+                parent, "No data to save", "There is no data to save."
             )
             return
-        if nr_params > 2 and len(self.app.data.s21) == 0:
+        if nr_params == 4 and (
+            len(ts.s21) != len(ts.s11)
+            or any(
+                a.freq != b.freq for a, b in zip(ts.s11, ts.s21, strict=True)
+            )
+        ):
             QtWidgets.QMessageBox.warning(
-                self, "No S21 data to save", "There is no S21 data to save."
+                parent,
+                "Incomplete two-channel sweep",
+                "S11 and S21 must cover the same frequencies.",
             )
             return
 
-        filedialog = QtWidgets.QFileDialog(self)
-        if nr_params == 1:
-            filedialog.setDefaultSuffix("s1p")
-            filedialog.setNameFilter(
-                "Touchstone 1-Port Files (*.s1p);;All files (*.*)"
-            )
-        else:
-            filedialog.setDefaultSuffix("s2p")
-            filedialog.setNameFilter(
-                "Touchstone 2-Port Files (*.s2p);;All files (*.*)"
-            )
+        ports = 1 if nr_params == 1 else 2
+        suffix = f"s{ports}p"
+        filedialog = QtWidgets.QFileDialog(parent)
+        filedialog.setWindowTitle(f"Save {ports}-port Touchstone file")
+        filedialog.setDefaultSuffix(suffix)
+        filedialog.setNameFilter(f"Touchstone {ports}-Port Files (*.{suffix})")
         filedialog.setAcceptMode(QtWidgets.QFileDialog.AcceptMode.AcceptSave)
-        selected = filedialog.exec()
-        if not selected:
-            return
-        filename = filedialog.selectedFiles()[0]
-        if filename == "":
-            logger.debug("No file name selected.")
-            return
+        try:
+            if not filedialog.exec():
+                return
+            ts.filename = filedialog.selectedFiles()[0]
+        finally:
+            filedialog.deleteLater()
 
-        ts = Touchstone(filename)
-        ts.sdata[0] = self.app.data.s11
-        if nr_params > 1:
-            ts.sdata[1] = self.app.data.s21
-            for dp in self.app.data.s11:
-                ts.sdata[2].append(Datapoint(dp.freq, 0, 0))
-                ts.sdata[3].append(Datapoint(dp.freq, 0, 0))
+        if not ts.filename:
+            return
+        if nr_params == 4:
+            # The NanoVNA measures only the forward parameters.
+            ts.s12 = [Datapoint(dp.freq, 0, 0) for dp in ts.s11]
+            ts.s22 = ts.s12.copy()
         try:
             ts.save(nr_params)
-        except IOError as e:
+        except OSError as e:
             logger.exception("Error during file export: %s", e)
-            return
+            QtWidgets.QMessageBox.warning(
+                parent, "Could not save sweep", str(e)
+            )
 
     def loadReferenceFile(self):
         filename, _ = QtWidgets.QFileDialog.getOpenFileName(

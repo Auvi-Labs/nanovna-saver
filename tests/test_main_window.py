@@ -9,7 +9,9 @@ from PySide6.QtWidgets import QApplication
 
 from NanoVNASaver import NanoVNASaver
 from NanoVNASaver.Defaults import APP_SETTINGS, AppSettings
+from NanoVNASaver.RFTools import Datapoint
 from NanoVNASaver.Settings.Sweep import Sweep
+from NanoVNASaver.Touchstone import Touchstone
 
 
 @pytest.fixture(scope="module")
@@ -70,3 +72,39 @@ def test_initial_sweep_uses_displayed_range(window, monkeypatch):
         serial.connect_device()
         vna.setSweep.assert_called_with(4_000_000, 6_000_000)
         serial.disconnect_device()
+
+
+def test_export_captures_sweep_before_dialog(window, tmp_path):
+    first = Datapoint(3_000_000, 0.5, -0.2)
+    second = Datapoint(3_000_000, 0.7, 0.1)
+    window.saveData([first], [second])
+
+    with patch("NanoVNASaver.Windows.Files.QtWidgets.QFileDialog") as dialog:
+
+        def advance_sweep():
+            window.data.s11[0] = second
+            window.data.s21[0] = first
+            return True
+
+        saved = Touchstone(str(tmp_path / "sweep.s2p"))
+        dialog.return_value.exec.side_effect = advance_sweep
+        dialog.return_value.selectedFiles.return_value = [saved.filename]
+        window.windows["file"].exportFile(4)
+
+    saved.load()
+    assert saved.s11 == [first]
+    assert saved.s21 == [second]
+    assert saved.s12 == saved.s22 == [Datapoint(first.freq, 0, 0)]
+
+
+def test_misaligned_channels_do_not_open_save_dialog(window):
+    window.saveData([Datapoint(3_000_000, 0, 0)], [Datapoint(4_000_000, 0, 0)])
+    with (
+        patch(
+            "NanoVNASaver.Windows.Files.QtWidgets.QMessageBox.warning"
+        ) as warn,
+        patch("NanoVNASaver.Windows.Files.QtWidgets.QFileDialog") as dialog,
+    ):
+        window.windows["file"].exportFile(4)
+        warn.assert_called_once()
+        dialog.assert_not_called()
