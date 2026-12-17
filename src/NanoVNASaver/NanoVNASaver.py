@@ -416,7 +416,7 @@ class NanoVNASaver(QWidget):
 
         btnOpenCalibrationWindow = QtWidgets.QPushButton("Calibration ...")
         btnOpenCalibrationWindow.setMinimumHeight(20)
-        self.calibrationWindow = CalibrationWindow(self)
+        self.calibrationWindow = self.windows["calibration"]
         btnOpenCalibrationWindow.clicked.connect(
             lambda: self.display_window("calibration")
         )

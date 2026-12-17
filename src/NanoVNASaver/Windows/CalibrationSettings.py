@@ -84,17 +84,20 @@ class CalibrationWindow(QtWidgets.QWidget):
         panel = QtWidgets.QWidget()
         area.setWidget(panel)
         layout.addWidget(area)
-        self.resize(640, 480)
+        self.resize(520, 420)
 
-        top_layout = QtWidgets.QHBoxLayout(panel)
+        top_layout = QtWidgets.QVBoxLayout(panel)
         top_layout.setContentsMargins(0, 0, 0, 0)
-        left_layout = QtWidgets.QVBoxLayout()
-        right_layout = QtWidgets.QVBoxLayout()
-        top_layout.addLayout(left_layout)
-        top_layout.addLayout(right_layout)
+        top_layout.setSpacing(8)
 
         calibration_status_group = QtWidgets.QGroupBox("Active calibration")
-        calibration_status_layout = QtWidgets.QFormLayout()
+        calibration_status_layout = QtWidgets.QFormLayout(
+            calibration_status_group
+        )
+        calibration_status_layout.setFormAlignment(
+            QtCore.Qt.AlignmentFlag.AlignLeft
+        )
+        calibration_status_layout.setVerticalSpacing(6)
         self.calibration_status_label = QtWidgets.QLabel("Device calibration")
         self.calibration_source_label = QtWidgets.QLabel("NanoVNA")
         calibration_status_layout.addRow(
@@ -103,32 +106,63 @@ class CalibrationWindow(QtWidgets.QWidget):
         calibration_status_layout.addRow(
             "Source:", self.calibration_source_label
         )
-        calibration_status_group.setLayout(calibration_status_layout)
-        left_layout.addWidget(calibration_status_group)
+        actions = QtWidgets.QHBoxLayout()
+        btn_load_file = QtWidgets.QPushButton("Load calibration…")
+        btn_load_file.clicked.connect(self.loadCalibration)
+        btn_save_file = QtWidgets.QPushButton("Save calibration…")
+        btn_save_file.clicked.connect(self.saveCalibration)
+        btn_reset = QtWidgets.QPushButton("Reset")
+        btn_reset.clicked.connect(self.reset)
+        actions.addWidget(btn_load_file)
+        actions.addWidget(btn_save_file)
+        actions.addWidget(btn_reset)
+        calibration_status_layout.addRow(actions)
+        top_layout.addWidget(calibration_status_group)
 
-        calibration_control_group = QtWidgets.QGroupBox("Calibrate")
-        calibration_control_layout = QtWidgets.QFormLayout(
-            calibration_control_group
+        self.btn_advanced = QtWidgets.QToolButton()
+        self.btn_advanced.setText("Advanced settings")
+        self.btn_advanced.setCheckable(True)
+        self.btn_advanced.setAutoRaise(True)
+        self.btn_advanced.setIconSize(QtCore.QSize(12, 12))
+        self.btn_advanced.setStyleSheet("""
+            QToolButton { border: none; font-weight: bold; padding: 4px; }
+            QToolButton:hover, QToolButton:focus {
+                background-color: palette(mid);
+                border-radius: 5px;
+            }
+        """)
+        self.btn_advanced.setToolButtonStyle(
+            QtCore.Qt.ToolButtonStyle.ToolButtonTextBesideIcon
         )
-        cal_btn = {}
+        self.btn_advanced.setArrowType(QtCore.Qt.ArrowType.RightArrow)
+        self.btn_advanced.toggled.connect(self.toggle_advanced)
+        top_layout.addWidget(self.btn_advanced)
+
+        self.advanced_panel = QtWidgets.QWidget()
+        self.advanced_panel.hide()
+        advanced_layout = QtWidgets.QVBoxLayout(self.advanced_panel)
+        advanced_layout.setContentsMargins(0, 0, 0, 0)
+        top_layout.addWidget(self.advanced_panel)
+
+        manual = QtWidgets.QGroupBox("Manual calibration")
+        manual_layout = QtWidgets.QGridLayout(manual)
+        manual_layout.setVerticalSpacing(6)
         self.cal_label = {}
-        for label_name in (
+        standards = (
             "short",
             "open",
             "load",
             "through",
             "thrurefl",
             "isolation",
-        ):
-            self.cal_label[label_name] = QtWidgets.QLabel("Uncalibrated")
-            cal_btn[label_name] = QtWidgets.QPushButton(label_name.capitalize())
-            cal_btn[label_name].setMinimumHeight(20)
-            cal_btn[label_name].clicked.connect(
-                partial(self.manual_save, label_name)
-            )
-            calibration_control_layout.addRow(
-                cal_btn[label_name], self.cal_label[label_name]
-            )
+        )
+        for i, name in enumerate(standards):
+            self.cal_label[name] = QtWidgets.QLabel("Uncalibrated")
+            button = QtWidgets.QPushButton(name.capitalize())
+            button.clicked.connect(partial(self.manual_save, name))
+            column, row = divmod(i, 3)
+            manual_layout.addWidget(button, row, 2 * column)
+            manual_layout.addWidget(self.cal_label[name], row, 2 * column + 1)
 
         self.input_offset_delay = QtWidgets.QDoubleSpinBox()
         self.input_offset_delay.setMinimumHeight(20)
@@ -138,59 +172,21 @@ class CalibrationWindow(QtWidgets.QWidget):
         self.input_offset_delay.valueChanged.connect(self.setOffsetDelay)
         self.input_offset_delay.setRange(-10e6, 10e6)
 
-        calibration_control_layout.addRow(QtWidgets.QLabel(""))
-        calibration_control_layout.addRow(
-            "Offset delay", self.input_offset_delay
-        )
-
-        apply_reset_layout = QtWidgets.QHBoxLayout()
-
-        btn_apply = QtWidgets.QPushButton("Apply")
-        btn_apply.setMinimumHeight(20)
+        delay = QtWidgets.QHBoxLayout()
+        delay.addWidget(QtWidgets.QLabel("Offset delay"))
+        delay.addWidget(self.input_offset_delay)
+        delay.addStretch()
+        btn_apply = QtWidgets.QPushButton("Apply calibration")
         btn_apply.clicked.connect(self.calculate)
-
-        btn_reset = QtWidgets.QPushButton("Reset")
-        btn_reset.setMinimumHeight(20)
-        btn_reset.clicked.connect(self.reset)
-
-        apply_reset_layout.addWidget(btn_apply)
-        apply_reset_layout.addWidget(btn_reset)
-
-        calibration_control_layout.addRow(apply_reset_layout)
-
-        left_layout.addWidget(calibration_control_group)
-
-        calibration_notes_group = QtWidgets.QGroupBox("Notes")
-        calibration_notes_layout = QtWidgets.QVBoxLayout(
-            calibration_notes_group
-        )
-        self.notes_textedit = QtWidgets.QPlainTextEdit()
-        calibration_notes_layout.addWidget(self.notes_textedit)
-
-        left_layout.addWidget(calibration_notes_group)
-
-        file_box = QtWidgets.QGroupBox("Files")
-        file_layout = QtWidgets.QFormLayout(file_box)
-        btn_save_file = QtWidgets.QPushButton("Save calibration")
-        btn_save_file.setMinimumHeight(20)
-        btn_save_file.clicked.connect(lambda: self.saveCalibration())
-        btn_load_file = QtWidgets.QPushButton("Load calibration")
-        btn_load_file.setMinimumHeight(20)
-        btn_load_file.clicked.connect(lambda: self.loadCalibration())
-
-        save_load_layout = QtWidgets.QHBoxLayout()
-        save_load_layout.addWidget(btn_save_file)
-        save_load_layout.addWidget(btn_load_file)
-
-        file_layout.addRow(save_load_layout)
-
-        left_layout.addWidget(file_box)
+        delay.addWidget(btn_apply)
+        manual_layout.addLayout(delay, 3, 0, 1, 4)
+        advanced_layout.addWidget(manual)
 
         cal_standard_box = QtWidgets.QGroupBox("Calibration standards")
         cal_standard_layout = QtWidgets.QFormLayout(cal_standard_box)
-        self.use_ideal_values = QtWidgets.QRadioButton("Use ideal values")
-        self.use_s1p_files = QtWidgets.QRadioButton("Use s1p files")
-        self.use_coefficients = QtWidgets.QRadioButton("Use coefficients")
+        self.use_ideal_values = QtWidgets.QRadioButton("Ideal values")
+        self.use_s1p_files = QtWidgets.QRadioButton("S1P files")
+        self.use_coefficients = QtWidgets.QRadioButton("Coefficients")
 
         self.use_ideal_values.setChecked(True)
         self.radio_group = QtWidgets.QButtonGroup(self)
@@ -208,9 +204,6 @@ class CalibrationWindow(QtWidgets.QWidget):
         self.file_button_short = QtWidgets.QPushButton("Short S1P file")
         self.file_button_open = QtWidgets.QPushButton("Open S1P file")
         self.file_button_load = QtWidgets.QPushButton("Load S1P file")
-        self.file_button_short.setEnabled(False)
-        self.file_button_open.setEnabled(False)
-        self.file_button_load.setEnabled(False)
 
         cal_standard_layout.addRow(self.file_button_short)
         cal_standard_layout.addRow(self.file_button_open)
@@ -222,7 +215,6 @@ class CalibrationWindow(QtWidgets.QWidget):
 
         self.cal_short_box = QtWidgets.QGroupBox("Short")
         cal_short_form = QtWidgets.QFormLayout(self.cal_short_box)
-        self.cal_short_box.setDisabled(True)
         self.short_l0_input = QtWidgets.QLineEdit("0")
         self.short_l0_input.setMinimumHeight(20)
         self.short_l1_input = QtWidgets.QLineEdit("0")
@@ -241,7 +233,6 @@ class CalibrationWindow(QtWidgets.QWidget):
 
         self.cal_open_box = QtWidgets.QGroupBox("Open")
         cal_open_form = QtWidgets.QFormLayout(self.cal_open_box)
-        self.cal_open_box.setDisabled(True)
         self.open_c0_input = QtWidgets.QLineEdit("50")
         self.open_c0_input.setMinimumHeight(20)
         self.open_c1_input = QtWidgets.QLineEdit("0")
@@ -260,7 +251,6 @@ class CalibrationWindow(QtWidgets.QWidget):
 
         self.cal_load_box = QtWidgets.QGroupBox("Load")
         cal_load_form = QtWidgets.QFormLayout(self.cal_load_box)
-        self.cal_load_box.setDisabled(True)
         self.load_resistance = QtWidgets.QLineEdit("50")
         self.load_resistance.setMinimumHeight(20)
         self.load_inductance = QtWidgets.QLineEdit("0")
@@ -277,7 +267,6 @@ class CalibrationWindow(QtWidgets.QWidget):
 
         self.cal_through_box = QtWidgets.QGroupBox("Through")
         cal_through_form = QtWidgets.QFormLayout(self.cal_through_box)
-        self.cal_through_box.setDisabled(True)
         self.through_length = QtWidgets.QLineEdit("0")
         self.through_length.setMinimumHeight(20)
         cal_through_form.addRow("Offset Delay (ps)", self.through_length)
@@ -291,7 +280,6 @@ class CalibrationWindow(QtWidgets.QWidget):
         cal_standard_save_layout = QtWidgets.QVBoxLayout(
             self.cal_standard_save_box
         )
-        self.cal_standard_save_box.setDisabled(True)
 
         self.cal_standard_save_selector = QtWidgets.QComboBox()
         self.cal_standard_save_selector.setMinimumHeight(20)
@@ -313,7 +301,15 @@ class CalibrationWindow(QtWidgets.QWidget):
         cal_standard_save_layout.addLayout(cal_standard_save_button_layout)
 
         cal_standard_layout.addWidget(self.cal_standard_save_box)
-        right_layout.addWidget(cal_standard_box)
+        advanced_layout.addWidget(cal_standard_box)
+        self.calStandardChanged(self.use_ideal_values)
+
+        notes = QtWidgets.QGroupBox("Notes")
+        notes_layout = QtWidgets.QVBoxLayout(notes)
+        self.notes_textedit = QtWidgets.QPlainTextEdit()
+        notes_layout.addWidget(self.notes_textedit)
+        top_layout.addWidget(notes, 1)
+
         self.open_touchstone = None
         self.short_touchstone = None
         self.load_touchstone = None
@@ -777,34 +773,39 @@ class CalibrationWindow(QtWidgets.QWidget):
             logger.error("Calibration save failed!")
             self.app.showError("Calibration save failed.")
 
+    def toggle_advanced(self, expanded: bool) -> None:
+        self.btn_advanced.setArrowType(
+            QtCore.Qt.ArrowType.DownArrow
+            if expanded
+            else QtCore.Qt.ArrowType.RightArrow
+        )
+        self.advanced_panel.setVisible(expanded)
+        if expanded:
+            self._collapsed_height = self.height()
+            screen = self.screen().availableGeometry()
+            room = max(0, screen.bottom() - self.frameGeometry().bottom())
+            extra = min(room, self.advanced_panel.sizeHint().height())
+            self.resize(self.width(), self.height() + extra)
+        else:
+            self.resize(self.width(), self._collapsed_height)
+
     def calStandardChanged(self, button):
-        if button == self.use_ideal_values:
-            self.cal_short_box.setDisabled(True)
-            self.cal_open_box.setDisabled(True)
-            self.cal_load_box.setDisabled(True)
-            self.cal_through_box.setDisabled(True)
-            self.cal_standard_save_box.setDisabled(True)
-            self.file_button_short.setDisabled(True)
-            self.file_button_open.setDisabled(True)
-            self.file_button_load.setDisabled(True)
-        elif button == self.use_s1p_files:
-            self.cal_short_box.setDisabled(True)
-            self.cal_open_box.setDisabled(True)
-            self.cal_load_box.setDisabled(True)
-            self.cal_through_box.setDisabled(False)
-            self.cal_standard_save_box.setDisabled(True)
-            self.file_button_short.setDisabled(False)
-            self.file_button_open.setDisabled(False)
-            self.file_button_load.setDisabled(False)
-        elif button == self.use_coefficients:
-            self.cal_short_box.setDisabled(False)
-            self.cal_open_box.setDisabled(False)
-            self.cal_load_box.setDisabled(False)
-            self.cal_through_box.setDisabled(False)
-            self.cal_standard_save_box.setDisabled(False)
-            self.file_button_short.setDisabled(True)
-            self.file_button_open.setDisabled(True)
-            self.file_button_load.setDisabled(True)
+        files = button == self.use_s1p_files
+        coefficients = button == self.use_coefficients
+        for widget in (
+            self.file_button_short,
+            self.file_button_open,
+            self.file_button_load,
+        ):
+            widget.setVisible(files)
+        for widget in (
+            self.cal_short_box,
+            self.cal_open_box,
+            self.cal_load_box,
+            self.cal_standard_save_box,
+        ):
+            widget.setVisible(coefficients)
+        self.cal_through_box.setVisible(files or coefficients)
 
     def automaticCalibration(self):
         self.btn_automatic.setDisabled(True)

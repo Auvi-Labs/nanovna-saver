@@ -77,6 +77,40 @@ def test_calibration_assistant_opens_from_top_button(window):
     assert button.isEnabled()
 
 
+def test_advanced_calibration_starts_collapsed_and_keeps_selection(window):
+    calibration = window.windows["calibration"]
+    calibration.show()
+    try:
+        assert calibration.btn_automatic.isVisible()
+        assert calibration.calibration_status_label.isVisible()
+        assert calibration.notes_textedit.isVisible()
+        assert not calibration.cal_label["short"].isVisible()
+        assert not calibration.use_ideal_values.isVisible()
+
+        calibration.btn_advanced.click()
+        assert calibration.cal_label["short"].isVisible()
+        assert calibration.use_ideal_values.isVisible()
+        assert not calibration.cal_short_box.isVisible()
+        assert not calibration.file_button_short.isVisible()
+
+        calibration.use_s1p_files.click()
+        assert calibration.file_button_short.isVisible()
+        assert calibration.cal_through_box.isVisible()
+        calibration.use_coefficients.click()
+        assert not calibration.file_button_short.isVisible()
+        assert calibration.cal_short_box.isVisible()
+
+        calibration.btn_advanced.click()
+        assert not calibration.cal_short_box.isVisible()
+        calibration.btn_advanced.click()
+        assert calibration.use_coefficients.isChecked()
+        assert calibration.cal_short_box.isVisible()
+    finally:
+        calibration.use_ideal_values.click()
+        calibration.btn_advanced.setChecked(False)
+        calibration.hide()
+
+
 def test_calibration_warning_tracks_both_sweep_limits(window):
     control = window.sweep_control
     warning = control.calibration_warning
