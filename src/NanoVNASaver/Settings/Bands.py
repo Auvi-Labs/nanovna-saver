@@ -23,6 +23,8 @@ from typing import Optional
 from PySide6 import QtCore, QtGui
 from PySide6.QtCore import QModelIndex, Qt
 
+from ..Defaults import APP_SETTINGS
+
 _DEFAULT_BANDS = (
     (
         "2200 m;135700;137800",
@@ -108,7 +110,7 @@ class BandsModel(QtCore.QAbstractTableModel):
         self.settings = QtCore.QSettings(
             QtCore.QSettings.Format.IniFormat,
             QtCore.QSettings.Scope.UserScope,
-            "NanoVNASaver",
+            APP_SETTINGS.organizationName(),
             "Bands",
         )
         # self.settings.setIniCodec("UTF-8")

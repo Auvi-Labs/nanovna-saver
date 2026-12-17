@@ -147,7 +147,7 @@ class AppConfig:
 class AppSettings(QSettings):
     def __init__(
         self,
-        organization: str = "NanoVNASaver",
+        organization: str = "com.auvilabs.NanoVNASaver",
         application: str = "NanoVNASaver",
     ) -> None:
         super().__init__(

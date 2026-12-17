@@ -87,6 +87,9 @@ On macOS, run ``./build-macos-app.sh`` from the Auvi checkout, then open
 `macOS build instructions <docs/INSTALLATION.md#building-the-auvi-app-on-macos>`_
 for prerequisites.
 
+The Auvi fork saves its preferences and band settings separately from upstream
+NanoVNASaver. You can use both apps on the same Mac.
+
 Installation
 ------------
 
