@@ -82,8 +82,9 @@ Screenshot
 Running the application
 -----------------------
 
-On macOS, run ``./build-macos-app.sh`` from the Auvi checkout, then open
-``dist/NanoVNASaver.app`` in Finder. See the
+On macOS, run ``./build-macos-app.sh`` from the Auvi checkout. The script
+installs or updates ``/Applications/NanoVNA Saver.app``. Search for
+**NanoVNA Saver** in Spotlight to launch it. See the
 `macOS build instructions <docs/INSTALLATION.md#building-the-auvi-app-on-macos>`_
 for prerequisites.
 

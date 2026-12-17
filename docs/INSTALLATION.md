@@ -49,13 +49,19 @@ With Homebrew, run `brew install uv`. From the root of the Auvi checkout, run
 
 ```sh
 ./build-macos-app.sh
-open dist/NanoVNASaver.app
+open "/Applications/NanoVNA Saver.app"
 ```
 
 The script uses Python 3.12 and the locked dependencies in a separate build
 environment. It packages Qt, Python and the application into a standalone
-Finder app for the build Mac's architecture. You can drag the app into
-Applications or copy the matching `dist/NanoVNASaver-<architecture>.zip`.
+Finder app for the build Mac's architecture. It also creates
+`dist/NanoVNASaver-<architecture>.zip`.
+
+Each successful build installs or updates `/Applications/NanoVNA Saver.app`
+and registers that copy for Spotlight. You need write access to
+`/Applications`. The script verifies the new copy before replacing the old
+one. If NanoVNA Saver is open, finish your measurements, quit the app, then
+reopen it from Spotlight to use the new build.
 
 The app has a local ad hoc signature. It has no Apple notarization, so macOS
 may block a downloaded copy. Building locally produces a verified local copy.

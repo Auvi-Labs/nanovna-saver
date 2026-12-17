@@ -39,6 +39,11 @@ echo "Built $app and $archive"
 installed="/Applications/NanoVNA Saver.app"
 "$UV_PROJECT_ENVIRONMENT/bin/python" src/tools/install_macos.py "$app" "$installed"
 
+# Prefer the installed copy over the build folder in Launch Services and Spotlight.
+registrar=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+"$registrar" -u "$PWD/$app" || true
+"$registrar" -f "$installed"
+mdimport -i "$installed"
 echo "Installed $installed"
 if pgrep -f "^$installed/Contents/MacOS/NanoVNASaver" >/dev/null; then
     echo "Quit and reopen NanoVNA Saver when ready to use the new build."
