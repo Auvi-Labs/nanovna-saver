@@ -35,3 +35,11 @@ codesign --verify --deep --strict "$app"
 archive="dist/NanoVNASaver-$(uname -m).zip"
 ditto -c -k --keepParent "$app" "$archive"
 echo "Built $app and $archive"
+
+installed="/Applications/NanoVNA Saver.app"
+"$UV_PROJECT_ENVIRONMENT/bin/python" src/tools/install_macos.py "$app" "$installed"
+
+echo "Installed $installed"
+if pgrep -f "^$installed/Contents/MacOS/NanoVNASaver" >/dev/null; then
+    echo "Quit and reopen NanoVNA Saver when ready to use the new build."
+fi
