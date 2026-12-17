@@ -55,6 +55,7 @@ class FrequencyInputWidget(QtWidgets.QLineEdit):
 class SweepControl(Control):
     def __init__(self, app: "vna_app"):
         super().__init__(app, "Sweep control")
+        self.layout.setVerticalSpacing(4)
 
         sweep_settings = self.get_settings()
 
