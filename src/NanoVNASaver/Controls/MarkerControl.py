@@ -44,11 +44,12 @@ class ShowButton(QtWidgets.QPushButton):
 class MarkerControl(Control):
     def __init__(self, app: "vna_app"):
         super().__init__(app, "Markers")
+        self.layout.setVerticalSpacing(4)
+        self.layout.setContentsMargins(10, 8, 10, 8)
 
         app_config = get_app_config()
         for i in range(app_config.chart.marker_count):
             marker = Marker("", self.app.settings)
-            # marker.setFixedHeight(20)
             marker.updated.connect(self.app.markerUpdated)
             label, layout = marker.getRow()
             self.layout.addRow(label, layout)
