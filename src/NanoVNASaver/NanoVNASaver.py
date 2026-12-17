@@ -536,6 +536,8 @@ class NanoVNASaver(QWidget):
             s11 = self.data.s11[:]
             s21 = self.data.s21[:]
 
+        self.sweep_control.btn_save_s1p.setEnabled(bool(s11))
+
         for m in self.markers:
             m.resetLabels()
             m.updateLabels(s11, s21)

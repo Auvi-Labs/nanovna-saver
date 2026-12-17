@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QFileDialog
 
 from NanoVNASaver import NanoVNASaver
 from NanoVNASaver.Defaults import APP_SETTINGS, AppSettings
@@ -108,3 +108,29 @@ def test_misaligned_channels_do_not_open_save_dialog(window):
         window.windows["file"].exportFile(4)
         warn.assert_called_once()
         dialog.assert_not_called()
+
+
+def test_save_single_channel(window, tmp_path, monkeypatch):
+    button = window.sweep_control.btn_save_s1p
+    window.saveData([], [])
+    window.dataUpdated()
+    assert button.isVisible() and not button.isEnabled()
+
+    sweep = Touchstone(str(Path(__file__).parent / "data/valid.s1p"))
+    sweep.load()
+    window.saveData(sweep.s11, [])
+    window.dataUpdated()
+    assert button.isEnabled()
+
+    def select_file(dialog):
+        assert dialog.parent() is window
+        dialog.selectFile(str(tmp_path / "reflection"))
+        return QFileDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(QFileDialog, "exec", select_file)
+    button.click()
+    assert not window.windows["file"].isVisible()
+    saved = Touchstone(str(tmp_path / "reflection.s1p"))
+    saved.load()
+    assert saved.s11 == sweep.s11
+    assert not saved.s21

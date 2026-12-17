@@ -127,6 +127,14 @@ class SweepControl(Control):
         btn_layout_widget.setLayout(btn_layout)
         self.layout.addRow(btn_layout_widget)
 
+        self.btn_save_s1p = QtWidgets.QPushButton("Save 1 channel (.s1p)…")
+        self.btn_save_s1p.setToolTip("Save S11 reflection data")
+        self.btn_save_s1p.setEnabled(False)
+        self.btn_save_s1p.clicked.connect(
+            lambda: self.app.windows["file"].exportFile(1, self.app)
+        )
+        self.layout.addRow(self.btn_save_s1p)
+
         self.inputs["Start"].textEdited.emit(self.inputs["Start"].text())
         self.inputs["Start"].textChanged.emit(self.inputs["Start"].text())
 
