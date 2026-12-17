@@ -88,7 +88,6 @@ class Communicate(QObject):
 
 class NanoVNASaver(QWidget):
     version = VERSION
-    scale_factor = 1.0
 
     def __init__(self) -> None:
         super().__init__()
@@ -108,11 +107,6 @@ class NanoVNASaver(QWidget):
 
         self.markers: list[Marker] = []
         self.marker_ref = False
-
-        self.marker_column = QtWidgets.QVBoxLayout()
-        self.marker_frame = QtWidgets.QFrame()
-        self.marker_column.setContentsMargins(0, 0, 0, 0)
-        self.marker_frame.setLayout(self.marker_column)
 
         self.interface = Interface("serial", "None")
         self.vna: VNA = VNA(self.interface)
@@ -244,12 +238,16 @@ class NanoVNASaver(QWidget):
         left_column = QtWidgets.QVBoxLayout()
         right_column = QtWidgets.QVBoxLayout()
         right_column.addLayout(self.charts_layout)
+        self.marker_frame = QtWidgets.QScrollArea()
+        self.marker_frame.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        self.marker_frame.setWidgetResizable(True)
         self.marker_frame.setHidden(app_config.gui.markers_hidden)
         chart_widget = QWidget()
         chart_widget.setLayout(right_column)
         self.splitter = QtWidgets.QSplitter()
         self.splitter.addWidget(self.marker_frame)
         self.splitter.addWidget(chart_widget)
+        self.splitter.setStretchFactor(1, 1)
 
         self.splitter.restoreState(app_config.gui.splitter_sizes)
 
@@ -287,20 +285,14 @@ class NanoVNASaver(QWidget):
             c.setMarkers(self.markers)
             c.setBands(self.bands)
 
+        marker_panel = QWidget()
+        self.marker_column = QtWidgets.QVBoxLayout(marker_panel)
+        self.marker_column.setContentsMargins(0, 0, 0, 0)
         self.marker_data_layout = QtWidgets.QVBoxLayout()
-        self.marker_data_layout.setContentsMargins(0, 0, 0, 0)
+        self.marker_column.addLayout(self.marker_data_layout)
 
         for m in self.markers:
             self.marker_data_layout.addWidget(m.get_data_layout())
-
-        scroll2 = QtWidgets.QScrollArea()
-        scroll2.setWidgetResizable(True)
-        scroll2.setVisible(True)
-
-        widget2 = QWidget()
-        widget2.setLayout(self.marker_data_layout)
-        scroll2.setWidget(widget2)
-        self.marker_column.addWidget(scroll2)
 
         # init delta marker (but assume only one marker exists)
         self.delta_marker = DeltaMarker("Delta Marker 2 - Marker 1")
@@ -339,14 +331,14 @@ class NanoVNASaver(QWidget):
 
         self.marker_column.addWidget(s21_control_box)
 
-        # self.marker_column.addStretch(1)
-
         btn_show_analysis = QtWidgets.QPushButton("Analysis ...")
         btn_show_analysis.setMinimumHeight(20)
         btn_show_analysis.clicked.connect(
             lambda: self.display_window("analysis")
         )
         self.marker_column.addWidget(btn_show_analysis)
+        self.marker_column.addStretch()
+        self.marker_frame.setWidget(marker_panel)
 
         ###############################################################
         # TDR
@@ -698,27 +690,6 @@ class NanoVNASaver(QWidget):
         self.serial_control.disconnect_device()
 
         a0.accept()
-
-    def changeFont(self, font: QtGui.QFont) -> None:
-        qf_new = QtGui.QFontMetricsF(font)
-        normal_font = QtGui.QFont(font)
-        normal_font.setPointSize(8)
-        qf_normal = QtGui.QFontMetricsF(normal_font)
-        # Characters we would normally display
-        standard_string = "0.123456789 0.123456789 MHz \N{OHM SIGN}"
-        new_width = qf_new.horizontalAdvance(standard_string)
-        old_width = qf_normal.horizontalAdvance(standard_string)
-        self.scale_factor = new_width / old_width
-        logger.debug(
-            "New font width: %f, normal font: %f, factor: %f",
-            new_width,
-            old_width,
-            self.scale_factor,
-        )
-        # TODO: Update all the fixed widths to account for the scaling
-        for m in self.markers:
-            m.get_data_layout().setFont(font)
-            m.setScale(self.scale_factor)
 
     def update_sweep_title(self):
         for c in self.subscribing_charts:

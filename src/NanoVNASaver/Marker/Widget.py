@@ -82,6 +82,13 @@ class MarkerLabel(QtWidgets.QLabel):
         super().__init__("")
         self.name = name
 
+    def sizeHint(self) -> QtCore.QSize:
+        # Reserve space for values before the first sweep populates the labels.
+        hint = super().sizeHint()
+        width = self.fontMetrics().horizontalAdvance("100.000 MHz")
+        hint.setWidth(max(hint.width(), width))
+        return hint
+
 
 class Marker(QtCore.QObject, Value):
     _instances = 0
@@ -128,8 +135,6 @@ class Marker(QtCore.QObject, Value):
         self.label = {
             label.label_id: MarkerLabel(label.name) for label in TYPES
         }
-        self.label["actualfreq"].setMinimumWidth(100)
-        self.label["returnloss"].setMinimumWidth(80)
 
         ###############################################################
         # Marker control layout
@@ -158,8 +163,9 @@ class Marker(QtCore.QObject, Value):
         ###############################################################
 
         self.group_box = QtWidgets.QGroupBox(self.name)
-        self.group_box.setMaximumWidth(340)
         box_layout = QtWidgets.QHBoxLayout(self.group_box)
+        box_layout.setContentsMargins(8, 6, 8, 8)
+        box_layout.setSpacing(8)
 
         try:
             if self.qsettings:
@@ -176,16 +182,19 @@ class Marker(QtCore.QObject, Value):
         except IndexError:
             self.setColor(COLORS[0])
 
-        line = QtWidgets.QFrame()
-        line.setFrameShape(QtWidgets.QFrame.Shape.VLine)
+        self.divider = QtWidgets.QFrame()
+        self.divider.setFrameShape(QtWidgets.QFrame.Shape.VLine)
 
-        # line only if more then 3 selected
         self.left_form = QtWidgets.QFormLayout()
-        self.left_form.setVerticalSpacing(0)
         self.right_form = QtWidgets.QFormLayout()
-        self.right_form.setVerticalSpacing(0)
-        box_layout.addLayout(self.left_form)
-        box_layout.addWidget(line)
+        for form in (self.left_form, self.right_form):
+            form.setVerticalSpacing(0)
+            form.setHorizontalSpacing(5)
+            form.setFieldGrowthPolicy(
+                QtWidgets.QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
+            )
+        box_layout.addLayout(self.left_form, 1)
+        box_layout.addWidget(self.divider)
         box_layout.addLayout(self.right_form)
 
         self.buildForm()
@@ -199,26 +208,8 @@ class Marker(QtCore.QObject, Value):
             form.addRow(f"{self.label[label_id].name}:", self.label[label_id])
             self.label[label_id].show()
 
-    def _size_str(self) -> str:
-        return str(self.group_box.font().pointSize())
-
     def update_settings(self):
         self.qsettings.setValue(f"Marker{self.index}Color", self.color)
-
-    def setScale(self, scale):
-        self.group_box.setMaximumWidth(int(340 * scale))
-        self.label["actualfreq"].setMinimumWidth(int(100 * scale))
-        self.label["actualfreq"].setMinimumWidth(int(100 * scale))
-        self.label["returnloss"].setMinimumWidth(int(80 * scale))
-        if self.colored_text:
-            self.group_box.setStyleSheet(
-                f"QGroupBox {{ color: {self.color.name()}; "
-                f"font-size: {self._size_str()}}};"
-            )
-        else:
-            self.group_box.setStyleSheet(
-                f"QGroupBox {{ font-size: {self._size_str()}}};"
-            )
 
     def buildForm(self):
         while self.left_form.count() > 0:
@@ -231,7 +222,12 @@ class Marker(QtCore.QObject, Value):
             old_row.fieldItem.widget().hide()
             old_row.labelItem.widget().hide()
 
-        if len(self.active_labels) <= 3:
+        two_columns = len(self.active_labels) > 3
+        self.divider.setVisible(two_columns)
+        self.group_box.layout().setStretchFactor(
+            self.right_form, int(two_columns)
+        )
+        if not two_columns:
             for label_id in self.active_labels:
                 self._add_active_labels(label_id, self.left_form)
         else:
@@ -259,15 +255,11 @@ class Marker(QtCore.QObject, Value):
             p = self.btnColorPicker.palette()
             p.setColor(QtGui.QPalette.ColorRole.ButtonText, self.color)
             self.btnColorPicker.setPalette(p)
-        if self.colored_text:
-            self.group_box.setStyleSheet(
-                f"QGroupBox {{ color: {color.name()}; "
-                f"font-size: {self._size_str()}}};"
-            )
-        else:
-            self.group_box.setStyleSheet(
-                f"QGroupBox {{ font-size: {self._size_str()}}};"
-            )
+        self.group_box.setStyleSheet(
+            f"QGroupBox {{ color: {self.color.name()}; }}"
+            if self.colored_text
+            else ""
+        )
 
     def setColoredText(self, colored_text):
         self.colored_text = colored_text

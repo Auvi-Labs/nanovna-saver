@@ -42,6 +42,29 @@ def window(tmp_path_factory):
         QSettings.setPath(fmt, scope, str(previous))
 
 
+def test_marker_stats_fit_the_selected_fields(window):
+    original_size = window.size()
+    marker = window.markers[0]
+    fields = marker.active_labels[:]
+    box = marker.get_data_layout()
+    try:
+        window.resize(1500, 1200)
+        QApplication.processEvents()
+        assert box.font().pointSize() == 12
+        assert box.height() == box.sizeHint().height()
+        assert window.marker_frame.verticalScrollBar().maximum() == 0
+        full_height = box.height()
+
+        marker.setFieldSelection(fields[:3])
+        QApplication.processEvents()
+        assert box.height() < full_height
+        assert not marker.divider.isVisible()
+    finally:
+        marker.setFieldSelection(fields)
+        window.resize(original_size)
+        QApplication.processEvents()
+
+
 def test_initial_sweep_uses_displayed_range(window, monkeypatch):
     # Simulate an instrument that is already sweeping 100-200 MHz.
     vna = Mock(datapoints=101, txPowerRanges=[])

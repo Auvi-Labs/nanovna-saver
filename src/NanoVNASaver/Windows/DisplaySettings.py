@@ -534,7 +534,6 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
         font = app.font()
         font.setPointSize(font_size)
         app.setFont(font)
-        self.app.changeFont(font)
 
     def displayBandsWindow(self) -> None:
         self.bandsWindow.show()
@@ -546,10 +545,8 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
 
     def addMarker(self) -> None:
         new_marker = Marker("", self.app.settings)
-        new_marker.setScale(self.app.scale_factor)
         self.app.markers.append(new_marker)
         self.app.marker_data_layout.addWidget(new_marker.get_data_layout())
-        self.app.marker_frame.adjustSize()
 
         new_marker.updated.connect(self.app.markerUpdated)
         label, layout = new_marker.getRow()
@@ -574,7 +571,6 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
         last_marker.updated.disconnect(self.app.markerUpdated)
         self.app.marker_data_layout.removeWidget(last_marker.get_data_layout())
         self.app.marker_control.layout.removeRow(Marker.count() - 1)
-        self.app.marker_frame.adjustSize()
 
         last_marker.get_data_layout().hide()
         last_marker.get_data_layout().destroy()
