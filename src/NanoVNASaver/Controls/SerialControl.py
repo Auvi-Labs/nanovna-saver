@@ -49,12 +49,12 @@ class SerialControl(Control):
 
         # Move TCP/IP checkbox to the title
         # self.setTitle("")
-        
+
         # Create a widget for the header
         header_widget = QtWidgets.QWidget()
         header_layout = QtWidgets.QHBoxLayout(header_widget)
         header_layout.setContentsMargins(0, 0, 0, 0)
-        
+
         # The label
         lbl_title = QtWidgets.QLabel("Network connection")
         # Make it look like a groupbox title (usually bold)
@@ -62,11 +62,11 @@ class SerialControl(Control):
         font.setBold(True)
         font.setPointSize(10)
         lbl_title.setFont(font)
-        
+
         header_layout.addWidget(lbl_title)
         header_layout.addStretch()
         header_layout.addWidget(self.cb_tcp)
-        
+
         self.layout.addRow(header_widget)
 
         self.inp_port = QtWidgets.QComboBox()
@@ -205,8 +205,12 @@ class SerialControl(Control):
         # b) serial is disconnected AND inp_port was selected
         # c) TCP is checked and text is present
         port_selected = self.inp_port.currentData() is not None
-        tcp_selected = self.cb_tcp.isChecked() and len(self.inp_port.currentText()) > 0
-        self.btn_toggle.setEnabled(self.is_vna_connected() or port_selected or tcp_selected)
+        tcp_selected = (
+            self.cb_tcp.isChecked() and len(self.inp_port.currentText()) > 0
+        )
+        self.btn_toggle.setEnabled(
+            self.is_vna_connected() or port_selected or tcp_selected
+        )
 
     def is_vna_connected(self) -> bool:
         return self.app.vna and self.app.vna.connected()
