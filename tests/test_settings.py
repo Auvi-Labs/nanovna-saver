@@ -84,6 +84,21 @@ class TestCases(unittest.TestCase):
         tc_3 = self.settings_1._restore_dataclass("Section3", TConfig())
         self.assertEqual(tc_3, TConfig())
 
+    def test_default_font_size(self):
+        self.assertEqual(GuiConfig().font_size, 12)
+        settings = self.settings_2
+        settings.remove("GUI/default_font_size")
+        settings.setValue("GUI/font_size", 8)
+        self.assertEqual(settings.restore_config().gui.font_size, 12)
+
+        settings.setValue("GUI/font_size", 10)
+        self.assertEqual(settings.restore_config().gui.font_size, 10)
+
+        # A deliberate choice of 8 pt after upgrading must still stick.
+        settings.get_app_config().gui.font_size = 8
+        settings.store_config()
+        self.assertEqual(settings.restore_config().gui.font_size, 8)
+
     def test_store(self):
         tc_1 = self.settings_2.get_app_config()
         tc_1.gui.dark_mode = not tc_1.gui.dark_mode

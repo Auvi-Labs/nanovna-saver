@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 class GuiConfig:
     window_height: int = 950
     window_width: int = 1433
-    font_size: int = 8
+    font_size: int = 12
     custom_colors: bool = False
     dark_mode: bool = False
     splitter_sizes: QByteArray = field(default_factory=QByteArray)
@@ -219,6 +219,11 @@ class AppSettings(QSettings):
                 field_it.name.upper(), getattr(result, field_it.name)
             )
             setattr(result, field_it.name, value)
+        # Older builds persisted 8 pt even when the user never picked a size.
+        previous_default = self.value("GUI/default_font_size", 8, type=int)
+        if result.gui.font_size == previous_default:
+            result.gui.font_size = GuiConfig.font_size
+
         logger.debug("restored\n(\n%s\n)", result)
         self._app_config = result
         return self.get_app_config()
@@ -226,6 +231,7 @@ class AppSettings(QSettings):
     def store_config(self) -> None:
         logger.info("Saving settings to: %s", self.fileName())
 
+        self.setValue("GUI/default_font_size", GuiConfig.font_size)
         logger.debug("storing\n(\n%s\n)", self._app_config)
         for field_it in fields(self._app_config):
             data_class = getattr(self._app_config, field_it.name)
