@@ -134,3 +134,33 @@ def test_save_single_channel(window, tmp_path, monkeypatch):
     saved.load()
     assert saved.s11 == sweep.s11
     assert not saved.s21
+
+
+def test_save_two_channels(window, tmp_path, monkeypatch):
+    button = window.sweep_control.btn_save_s2p
+    sweep = Touchstone(str(Path(__file__).parent / "data/valid.s2p"))
+    sweep.load()
+    window.saveData(sweep.s11, [])
+    window.dataUpdated()
+    assert button.isVisible() and not button.isEnabled()
+
+    window.saveData(sweep.s11, sweep.s21)
+    window.dataUpdated()
+    assert button.isEnabled()
+    assert window.sweep_control.btn_save_s1p.isEnabled()
+
+    def select_file(dialog):
+        assert dialog.parent() is window
+        dialog.selectFile(str(tmp_path / "both"))
+        return QFileDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(QFileDialog, "exec", select_file)
+    button.click()
+    assert not window.windows["file"].isVisible()
+    saved = Touchstone(str(tmp_path / "both.s2p"))
+    saved.load()
+    assert saved.s11 == sweep.s11
+    assert saved.s21 == sweep.s21
+    assert (
+        saved.s12 == saved.s22 == [Datapoint(p.freq, 0, 0) for p in saved.s11]
+    )

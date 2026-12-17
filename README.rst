@@ -114,8 +114,14 @@ default is **3 MHz to 7 MHz**. You can change the range before connecting.
 The app remembers it on exit and uses it on the next connection, regardless
 of the instrument's previous range.
 
-Under **Sweep** and **Stop**, use **Save 1 channel (.s1p)** to export the
-active sweep's S11 reflection data as a Touchstone file.
+Use the buttons under **Sweep** and **Stop** to save the active sweep.
+
+* **Save 1 channel (.s1p)** exports S11 reflection data.
+* **Save 2 channels (.s2p)** exports S11 reflection and S21 transmission.
+  The unmeasured S12 and S22 parameters are written as zeros.
+
+Each button becomes available when the sweep contains the required data.
+The **Files** window still provides import and export options.
 
 The app can collect multiple segments to get more accurate measurements. Enter
 the number of segments to be done in the "Segments" box. Each segment is 101
