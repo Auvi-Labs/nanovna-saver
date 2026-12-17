@@ -19,14 +19,19 @@
 import unittest
 
 # Import targets to be tested
+from NanoVNASaver.Defaults import SweepConfig
+from NanoVNASaver.Formatting import parse_frequency
 from NanoVNASaver.Settings.Sweep import Properties, Sweep, SweepMode
 
 
 class TestCases(unittest.TestCase):
     def test_sweep(self):
         sweep = Sweep()
-        self.assertEqual(sweep.start, 3600000)
-        self.assertEqual(sweep.end, 30000000)
+        self.assertEqual(sweep.start, 3_000_000)
+        self.assertEqual(sweep.end, 7_000_000)
+        self.assertEqual(sweep.get_index_range(0), (3_000_000, 7_000_000))
+        self.assertEqual(parse_frequency(SweepConfig().start), sweep.start)
+        self.assertEqual(parse_frequency(SweepConfig().end), sweep.end)
         self.assertEqual(sweep.points, 101)
         self.assertEqual(sweep.segments, 1)
 
@@ -36,15 +41,22 @@ class TestCases(unittest.TestCase):
         self.assertEqual(properties.averages, (3, 0))
         self.assertFalse(properties.logarithmic)
 
-        self.assertTrue(Sweep(3600000) == sweep)
-        self.assertFalse(Sweep(3600001) == sweep)
+        self.assertTrue(Sweep(3_000_000) == sweep)
+        self.assertFalse(Sweep(3_000_001) == sweep)
         self.assertRaises(ValueError, Sweep, -1)
-        sweep = Sweep(segments=3)
+
+    def test_segmented_sweep(self):
+        sweep = Sweep(3600000, 30000000, segments=3)
         self.assertEqual(sweep.get_index_range(1), (12429117, 21170817))
         data = list(sweep.get_frequencies())
         self.assertEqual(data[0], 3600000)
         self.assertEqual(data[-1], 29999934)  # should be close to 30000000
-        sweep = Sweep(segments=3, properties=Properties(logarithmic=True))
+        sweep = Sweep(
+            3600000,
+            30000000,
+            segments=3,
+            properties=Properties(logarithmic=True),
+        )
         self.assertEqual(sweep.get_index_range(1), (7298642, 14797272))
         data = list(sweep.get_frequencies())
         self.assertEqual(data[0], 3600000)

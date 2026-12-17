@@ -24,6 +24,9 @@ from typing import Iterator, NamedTuple, Optional
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_START_HZ = 3_000_000
+DEFAULT_END_HZ = 7_000_000
+
 
 class SweepMode(Enum):
     SINGLE = 0
@@ -41,8 +44,8 @@ class Properties(NamedTuple):
 class Sweep:
     def __init__(
         self,
-        start: int = 3600000,
-        end: int = 30000000,
+        start: int = DEFAULT_START_HZ,
+        end: int = DEFAULT_END_HZ,
         points: int = 101,
         segments: int = 1,
         properties: Optional["Properties"] = None,

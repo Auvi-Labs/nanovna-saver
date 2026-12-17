@@ -24,6 +24,9 @@ from dataclasses import dataclass, field, fields, is_dataclass, replace
 from PySide6.QtCore import QByteArray, QSettings
 from PySide6.QtGui import QColor, QColorConstants
 
+from .Formatting import format_frequency_inputs
+from .Settings.Sweep import DEFAULT_END_HZ, DEFAULT_START_HZ
+
 logger = logging.getLogger(__name__)
 
 
@@ -124,8 +127,12 @@ class MarkersConfig:
 
 @dataclass
 class SweepConfig:
-    start: str = ""
-    end: str = ""
+    start: str = field(
+        default_factory=lambda: format_frequency_inputs(DEFAULT_START_HZ)
+    )
+    end: str = field(
+        default_factory=lambda: format_frequency_inputs(DEFAULT_END_HZ)
+    )
     center: str = ""
     span: str = ""
     segments: str = "1"
