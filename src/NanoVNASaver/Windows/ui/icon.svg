@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 48 48">
+  <title>NanoVNA Saver</title>
+  <defs>
+    <linearGradient id="face" x2="0" y2="1">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#eef2f9"/>
+    </linearGradient>
+  </defs>
+  <circle cx="24" cy="24" r="22" fill="url(#face)"/>
+  <g fill="none">
+    <!-- Smith chart, normalized to a radius of 22. -->
+    <g stroke="#b2bdce" stroke-width=".34">
+      <circle cx="27.667" cy="24" r="18.333"/>
+      <circle cx="31.333" cy="24" r="14.667"/>
+      <circle cx="35" cy="24" r="11"/>
+      <circle cx="38.667" cy="24" r="7.333"/>
+      <circle cx="42.333" cy="24" r="3.667"/>
+      <path d="M3.692 15.538 A110 110 0 0 0 46 24
+               M10.8 6.4 A44 44 0 0 0 46 24
+               M24 2 A22 22 0 0 0 46 24
+               M37.2 6.4 A11 11 0 0 0 46 24
+               M44.308 15.538 A4.4 4.4 0 0 0 46 24
+               M3.692 32.462 A110 110 0 0 1 46 24
+               M10.8 41.6 A44 44 0 0 1 46 24
+               M24 46 A22 22 0 0 1 46 24
+               M37.2 41.6 A11 11 0 0 1 46 24
+               M44.308 32.462 A4.4 4.4 0 0 1 46 24"/>
+    </g>
+    <path d="M2 24H46" stroke="#8997ad" stroke-width=".55"/>
+    <circle cx="24" cy="24" r="22" stroke="#97a5bb" stroke-width=".65"/>
+    <g stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65">
+      <path stroke="#17184e" d="M13.1 17.8
+        C13.3 22.8 17 26.2 20.1 23.4
+        C23.6 20.1 21.6 13.5 16.7 13.5
+        C13.4 13.5 10.8 15.4 10.5 18.6
+        C7.5 19.6 5.4 22.3 5.4 26.6
+        C5.4 34.3 11.8 42.1 20.2 42.1
+        C27.3 42.1 35.4 38.7 35.4 31.9
+        C35.4 27.6 32.4 25.4 29 25.4
+        C22.6 25.4 17 28.6 17 34.1
+        C17 39.3 21.3 42.8 27.8 42.8
+        C36.2 42.8 42.8 36.5 44 27.5"/>
+      <path stroke="#ed550d" d="M28 15.2 C21.2 21.1 22.5 31.7 31.2 35.7"/>
+    </g>
+  </g>
+</svg>

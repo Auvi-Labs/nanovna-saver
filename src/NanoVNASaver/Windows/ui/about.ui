@@ -22,7 +22,7 @@
   </property>
   <property name="windowIcon">
    <iconset resource="main.qrc">
-    <normaloff>:/window/icon_48x48.png</normaloff>:/window/icon_48x48.png</iconset>
+    <normaloff>:/window/icon.svg</normaloff>:/window/icon.svg</iconset>
   </property>
   <property name="modal">
    <bool>true</bool>
