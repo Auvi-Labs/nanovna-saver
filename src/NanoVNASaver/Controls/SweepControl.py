@@ -55,6 +55,7 @@ class FrequencyInputWidget(QtWidgets.QLineEdit):
 class SweepControl(Control):
     def __init__(self, app: "vna_app"):
         super().__init__(app, "Sweep control")
+        self.layout.setContentsMargins(10, 8, 10, 8)
         self.layout.setVerticalSpacing(4)
 
         sweep_settings = self.get_settings()
@@ -65,6 +66,8 @@ class SweepControl(Control):
         input_layout = QtWidgets.QHBoxLayout()
         input_layout_l = QtWidgets.QFormLayout()
         input_layout_r = QtWidgets.QFormLayout()
+        input_layout_l.setVerticalSpacing(4)
+        input_layout_r.setVerticalSpacing(4)
 
         input_layout.addLayout(input_layout_l)
         input_layout.addWidget(line)
@@ -89,6 +92,12 @@ class SweepControl(Control):
         input_layout_l.addRow(QtWidgets.QLabel("Stop"), self.inputs["Stop"])
         input_layout_r.addRow(QtWidgets.QLabel("Center"), self.inputs["Center"])
         input_layout_r.addRow(QtWidgets.QLabel("Span"), self.inputs["Span"])
+
+        self.calibration_warning = QtWidgets.QLabel()
+        self.calibration_warning.setAlignment(
+            QtCore.Qt.AlignmentFlag.AlignCenter
+        )
+        self.layout.addRow(self.calibration_warning)
 
         self.input_segments = QtWidgets.QLineEdit(sweep_settings.segments)
         self.input_segments.textEdited.connect(self.update_step_size)
@@ -221,11 +230,11 @@ class SweepControl(Control):
         fstop = self.get_end()
         fspan = fstop - fstart
         fcenter = round((fstart + fstop) / 2)
+        self.update_text()
         if fspan < 0 or fstart < 0 or fstop < 0:
             return
         self.inputs["Center"].setText(fcenter)
         self.inputs["Span"].setText(fspan)
-        self.update_text()
         self.update_sweep()
 
     def update_start_end(self):
@@ -275,32 +284,33 @@ class SweepControl(Control):
         settings.segments = self.input_segments.text()
 
     def update_text(self) -> None:
-        cal_ds = self.app.calibration.dataset
-        start = self.get_start()
-        stop = self.get_end()
-        if cal_ds.data:
-            oor_text = (
-                f"Out of calibration range ("
-                f"{format_frequency_inputs(cal_ds.freq_min())} - "
-                f"{format_frequency_inputs(cal_ds.freq_max())})"
-            )
+        dataset = self.app.calibration.dataset
+        endpoints = {"Start": self.get_start(), "Stop": self.get_end()}
+        if self.app.calibration.isCalculated and dataset.data:
+            low, high = dataset.freq_min(), dataset.freq_max()
+            outside = [
+                name
+                for name, freq in endpoints.items()
+                if freq >= 0 and not low <= freq <= high
+            ]
+            message = ""
+            if outside:
+                subject = outside[0] if len(outside) == 1 else "Sweep"
+                message = (
+                    f"{subject} outside calibration range\n"
+                    f"{format_frequency_inputs(low)} \N{EN DASH} "
+                    f"{format_frequency_inputs(high)}"
+                )
         else:
-            oor_text = "No calibration data"
-        self.inputs["Start"].setStyleSheet("QLineEdit {}")
-        self.inputs["Stop"].setStyleSheet("QLineEdit {}")
-        self.inputs["Start"].setToolTip("")
-        self.inputs["Stop"].setToolTip("")
-        if not cal_ds.data:
-            self.inputs["Start"].setToolTip(oor_text)
-            self.inputs["Start"].setStyleSheet("QLineEdit { color: red; }")
-            self.inputs["Stop"].setToolTip(oor_text)
-            self.inputs["Stop"].setStyleSheet("QLineEdit { color: red; }")
-        else:
-            if start < cal_ds.freq_min():
-                self.inputs["Start"].setToolTip(oor_text)
-                self.inputs["Start"].setStyleSheet("QLineEdit { color: red; }")
-            if stop > cal_ds.freq_max():
-                self.inputs["Stop"].setToolTip(oor_text)
-                self.inputs["Stop"].setStyleSheet("QLineEdit { color: red; }")
-        self.inputs["Start"].repaint()
-        self.inputs["Stop"].repaint()
+            outside = list(endpoints)
+            message = "No calibration loaded in the app."
+
+        dark = self.palette().window().color().lightness() < 128
+        style = "color: #ff6b6b;" if dark else "color: #b42318;"
+        for name in endpoints:
+            field = self.inputs[name]
+            field.setStyleSheet(style if name in outside else "")
+            field.setToolTip(message if name in outside else "")
+        self.calibration_warning.setStyleSheet(style)
+        self.calibration_warning.setText(message)
+        self.calibration_warning.setVisible(bool(outside))

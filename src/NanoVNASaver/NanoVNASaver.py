@@ -137,7 +137,9 @@ class NanoVNASaver(QWidget):
         )
 
         scrollarea = QtWidgets.QScrollArea()
+        scrollarea.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
         outer = QtWidgets.QVBoxLayout()
+        outer.setContentsMargins(8, 8, 8, 8)
         outer.addWidget(scrollarea)
         self.setLayout(outer)
         scrollarea.setWidgetResizable(True)

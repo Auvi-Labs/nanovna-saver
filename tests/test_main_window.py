@@ -65,6 +65,46 @@ def test_marker_stats_fit_the_selected_fields(window):
         QApplication.processEvents()
 
 
+def test_calibration_warning_tracks_both_sweep_limits(window):
+    control = window.sweep_control
+    warning = control.calibration_warning
+    calibration = window.windows["calibration"]
+    original = control.get_start(), control.get_end()
+    filename = Path(__file__).parent / "data/sol_27_30.cal"
+    try:
+        assert warning.isVisible()
+        assert "No calibration" in warning.text()
+        with patch.object(
+            QFileDialog, "getOpenFileName", return_value=(str(filename), "")
+        ):
+            calibration.loadCalibration()
+        assert "outside calibration range" in warning.text()
+        assert "27MHz" in warning.text() and "30MHz" in warning.text()
+        assert all(
+            control.inputs[name].toolTip() == warning.text()
+            for name in ("Start", "Stop")
+        )
+
+        control.set_end(30_000_000)
+        assert warning.text().startswith("Start")
+        assert not control.inputs["Stop"].styleSheet()
+        control.set_start(27_000_000)
+        assert not warning.isVisible()
+        assert not control.inputs["Start"].toolTip()
+
+        control.set_center(29_000_000)
+        assert warning.isVisible()
+        assert warning.text().startswith("Stop")
+        assert not control.inputs["Start"].styleSheet()
+        assert control.inputs["Stop"].styleSheet() == warning.styleSheet()
+    finally:
+        calibration.reset()
+        control.set_start(original[0])
+        control.set_end(original[1])
+    assert warning.isVisible()
+    assert "No calibration" in warning.text()
+
+
 def test_initial_sweep_uses_displayed_range(window, monkeypatch):
     # Simulate an instrument that is already sweeping 100-200 MHz.
     vna = Mock(datapoints=101, txPowerRanges=[])
