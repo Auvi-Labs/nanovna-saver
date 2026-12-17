@@ -174,26 +174,8 @@ class SerialControl(Control):
 
         self.connected.emit(True)
 
-        try:
-            frequencies = self.app.vna.read_frequencies()
-        except ValueError:
-            logger.warning("No frequencies read")
-            return
-        logger.info(
-            "Read starting frequency %s and end frequency %s",
-            frequencies[0],
-            frequencies[-1],
-        )
-        self.app.sweep_control.set_start(frequencies[0])
-        if frequencies[0] < frequencies[-1]:
-            self.app.sweep_control.set_end(frequencies[-1])
-        else:
-            self.app.sweep_control.set_end(
-                frequencies[0]
-                + self.app.vna.datapoints
-                * self.app.sweep_control.get_segments()
-            )
-
+        # The first sweep uses the displayed range, just like later sweeps.
+        # Recalculate the step size for the connected device's point count.
         self.app.sweep_control.set_segments(1)  # speed up things
         self.app.sweep_control.update_center_span()
         self.app.sweep_control.update_step_size()

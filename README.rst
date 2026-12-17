@@ -109,6 +109,11 @@ port box.  If the NanoVNA is connected before the application starts, it should
 be automatically detected. Otherwise, click "Rescan". Click "Connect to device"
 to connect.
 
+The first sweep uses the range displayed in **Sweep control**. The Auvi
+default is **3 MHz to 7 MHz**. You can change the range before connecting.
+The app remembers it on exit and uses it on the next connection, regardless
+of the instrument's previous range.
+
 The app can collect multiple segments to get more accurate measurements. Enter
 the number of segments to be done in the "Segments" box. Each segment is 101
 data points, and takes about 1.5 seconds to complete.
