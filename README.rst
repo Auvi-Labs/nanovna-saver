@@ -82,7 +82,10 @@ Screenshot
 Running the application
 -----------------------
 
-Main development is currently done on Linux (Debian 11)
+On macOS, run ``./build-macos-app.sh`` from the Auvi checkout, then open
+``dist/NanoVNASaver.app`` in Finder. See the
+`macOS build instructions <docs/INSTALLATION.md#building-the-auvi-app-on-macos>`_
+for prerequisites.
 
 Installation
 ------------

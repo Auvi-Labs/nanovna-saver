@@ -42,18 +42,23 @@ or
 
 `make rpm` builds an (untested) rpm package that can be installed on your system the usual way.
 
-## Automated MacOS Build Script
+## Building the Auvi app on macOS
 
-1. If needed, install dependencies
+Install the Xcode command line tools and [uv](https://docs.astral.sh/uv/).
+With Homebrew, run `brew install uv`. From the root of the Auvi checkout, run
 
-        brew install python pyqt
-2. Run the automated build script
+```sh
+./build-macos-app.sh
+open dist/NanoVNASaver.app
+```
 
-        ./build-macos-app.sh
-3. Open the completed app
+The script uses Python 3.12 and the locked dependencies in a separate build
+environment. It packages Qt, Python and the application into a standalone
+Finder app for the build Mac's architecture. You can drag the app into
+Applications or copy the matching `dist/NanoVNASaver-<architecture>.zip`.
 
-        open ./dist/NanoVNASaver/NanoVNASaver.app
-   or double-click on NanoVNASaver.app in finder.
+The app has a local ad hoc signature. It has no Apple notarization, so macOS
+may block a downloaded copy. Building locally produces a verified local copy.
 
 ## MacPorts
 

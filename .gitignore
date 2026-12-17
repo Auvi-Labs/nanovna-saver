@@ -61,4 +61,5 @@ src/NanoVNASaver/Windows/ui/about.py
 
 
 *.spec
+!macos.spec
 *_rc.py

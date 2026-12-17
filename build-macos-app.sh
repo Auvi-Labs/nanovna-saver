@@ -1,30 +1,20 @@
-# Builds a NanoVNASaver.app on MacOS
-# ensure you have pyqt >=6.4 installed (brew install pyqt)
-#
-export VENV_DIR=macbuildenv
+#!/bin/bash
+set -euo pipefail
 
-# setup build venv
-python3 -m venv ${VENV_DIR}
-. ./${VENV_DIR}/bin/activate
+cd "$(dirname "$0")"
+if [[ $(uname -s) != Darwin ]]; then
+    echo "Build NanoVNASaver.app on macOS." >&2
+    exit 1
+fi
 
-# install required dependencies (pyqt libs must be installed on the system)
-python3 -m pip install pip==24.2 setuptools==75.2.0
+# Keep the build interpreter separate from the developer's virtual environment.
+export UV_PROJECT_ENVIRONMENT="$PWD/build/macos-venv"
+uv run --locked --python 3.12 --reinstall-package NanoVNASaver \
+    pyinstaller --clean --noconfirm macos.spec
 
-# install project dependencies including dev dependencies (which contains pyinstaller)
-pip install -e ".[dev]"
-
-# compile UI files first (required before importing NanoVNASaver)
-echo "Compiling UI files..."
-python3 -m tools.ui_compile
-
-# show version info
-python3 -c "import NanoVNASaver; print(f'NanoVNASaver version: {NanoVNASaver.__version__}')"
-
-# ensure pyinstaller is available
-which pyinstaller || pip install pyinstaller
-
-pyinstaller --onedir -p src -n NanoVNASaver src/NanoVNASaver/__main__.py --recursive-copy-metadata NanoVNASaver --window --clean  -y -i NanoVNASaver_48x48.icns --recursive-copy-metadata NanoVNASaver
-tar -C dist -zcf ./dist/NanoVNASaver.app-`uname -m`.tar.gz  NanoVNASaver.app
-
-deactivate
-rm -rf ${VENV_DIR}
+app=dist/NanoVNASaver.app
+codesign --verify --deep --strict "$app"
+"$app/Contents/MacOS/NanoVNASaver" --version
+archive="dist/NanoVNASaver-$(uname -m).zip"
+ditto -c -k --keepParent "$app" "$archive"
+echo "Built $app and $archive"
