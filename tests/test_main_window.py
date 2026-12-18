@@ -152,6 +152,9 @@ def test_calibration_warning_tracks_both_sweep_limits(window):
 
 
 def test_initial_sweep_uses_displayed_range(window, monkeypatch):
+    defaults = [3_000_000, 5_000_000, 7_000_000]
+    assert [m.frequencyInput.get_freq() for m in window.markers] == defaults
+
     # Simulate an instrument that is already sweeping 100-200 MHz.
     vna = Mock(datapoints=101, txPowerRanges=[])
     vna.connected.return_value = True
@@ -174,12 +177,20 @@ def test_initial_sweep_uses_displayed_range(window, monkeypatch):
         vna.setSweep.assert_called_once_with(3_000_000, 7_000_000)
         assert window.data.s11[0].freq == 3_000_000
         assert window.data.s11[-1].freq == 7_000_000
+        assert [m.freq for m in window.markers] == defaults
+        assert [m.location for m in window.markers] == [0, 50, 100]
         serial.disconnect_device()
 
+        window.markers[1].setFrequency(4_800_000)
         window.sweep_control.set_start(4_000_000)
         window.sweep_control.set_end(6_000_000)
         serial.connect_device()
         vna.setSweep.assert_called_with(4_000_000, 6_000_000)
+        assert [m.freq for m in window.markers] == [
+            4_000_000,
+            4_800_000,
+            6_000_000,
+        ]
         serial.disconnect_device()
 
 

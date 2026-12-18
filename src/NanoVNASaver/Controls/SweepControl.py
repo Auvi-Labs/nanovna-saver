@@ -179,7 +179,6 @@ class SweepControl(Control):
     def set_start(self, start: int):
         self.inputs["Start"].setText(format_frequency_sweep(start))
         self.inputs["Start"].textEdited.emit(self.inputs["Start"].text())
-        self.updated.emit(self)
 
     def get_end(self) -> int:
         return self.inputs["Stop"].get_freq()
@@ -188,7 +187,6 @@ class SweepControl(Control):
         self.inputs["Stop"].setText(format_frequency_sweep(end))
         self.inputs["Stop"].setText(format_frequency_sweep(end))
         self.inputs["Stop"].textEdited.emit(self.inputs["Stop"].text())
-        self.updated.emit(self)
 
     def get_center(self) -> int:
         return self.inputs["Center"].get_freq()
@@ -196,7 +194,6 @@ class SweepControl(Control):
     def set_center(self, center: int):
         self.inputs["Center"].setText(format_frequency_sweep(center))
         self.inputs["Center"].textEdited.emit(self.inputs["Center"].text())
-        self.updated.emit(self)
 
     def get_segments(self) -> int:
         try:
@@ -216,7 +213,6 @@ class SweepControl(Control):
     def set_span(self, span: int):
         self.inputs["Span"].setText(format_frequency_sweep(span))
         self.inputs["Span"].textEdited.emit(self.inputs["Span"].text())
-        self.updated.emit(self)
 
     def toggle_settings(self, disabled):
         self.inputs["Start"].setDisabled(disabled)
@@ -236,6 +232,7 @@ class SweepControl(Control):
         self.inputs["Center"].setText(fcenter)
         self.inputs["Span"].setText(fspan)
         self.update_sweep()
+        self.updated.emit(self)
 
     def update_start_end(self):
         fcenter = self.get_center()
@@ -250,6 +247,7 @@ class SweepControl(Control):
         self.inputs["Stop"].setText(fstop)
         self.update_text()
         self.update_sweep()
+        self.updated.emit(self)
 
     def update_step_size(self):
         fspan = self.get_span()

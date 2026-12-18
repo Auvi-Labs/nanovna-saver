@@ -110,6 +110,7 @@ class Marker(QtCore.QObject, Value):
         self.name = name
         self.color = QtGui.QColor()
         self.index = 0
+        self.follows_sweep = True
 
         if self.qsettings:
             Marker._instances += 1
@@ -240,7 +241,17 @@ class Marker(QtCore.QObject, Value):
                 label_id = self.active_labels[i]
                 self._add_active_labels(label_id, self.right_form)
 
+    def set_sweep_range(self, start: int, stop: int) -> None:
+        if self.index == 2:
+            self.freq = round((start + stop) / 2)
+        elif self.index == 3:
+            self.freq = stop
+        else:
+            self.freq = start
+        self.frequencyInput.setText(self.freq)
+
     def setFrequency(self, frequency):
+        self.follows_sweep = False
         self.freq = parse_frequency(frequency)
         self.frequencyInput.setText(frequency)
         self.updated.emit(self)
@@ -275,6 +286,10 @@ class Marker(QtCore.QObject, Value):
         datasize = len(data)
         if datasize == 0:
             # Set the frequency before loading any data
+            return
+        if datasize == 1:
+            if self.freq == data[0].freq:
+                self.location = 0
             return
 
         min_freq = data[0].freq
@@ -315,16 +330,8 @@ class Marker(QtCore.QObject, Value):
     def updateLabels(
         self, s11: list[RFTools.Datapoint], s21: list[RFTools.Datapoint]
     ):
-        if not s11:
+        if not s11 or self.location == -1:
             return
-        if self.location == -1:  # initial position
-            try:
-                location = (self.index - 1) / (
-                    (self._instances - 1) * (len(s11) - 1)
-                )
-                self.location = int(location)
-            except ZeroDivisionError:
-                self.location = 0
         try:
             _s11 = s11[self.location]
         except IndexError:

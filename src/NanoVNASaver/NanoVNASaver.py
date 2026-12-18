@@ -448,6 +448,8 @@ class NanoVNASaver(QWidget):
         button_grid.addWidget(btn_about, 1, 1)
         left_column.addLayout(button_grid)
 
+        self.sweep_control.updated.connect(self.update_marker_defaults)
+        self.update_marker_defaults()
         logger.debug("Finished building interface")
 
     def auto_connect(
@@ -495,6 +497,13 @@ class NanoVNASaver(QWidget):
             name = self.sweep.properties.name or "nanovna"
             self.sweepSource = f"{name}_{time}"
 
+    def update_marker_defaults(self):
+        start, stop = self.sweep.start, self.sweep.end
+        for marker in self.markers:
+            if marker.follows_sweep:
+                marker.set_sweep_range(start, stop)
+                self.markerUpdated(marker)
+
     def markerUpdated(self, marker: Marker):
         with self.dataLock:
             marker.findLocation(self.data.s11)
@@ -537,6 +546,9 @@ class NanoVNASaver(QWidget):
 
         for m in self.markers:
             m.resetLabels()
+            if s11 and m.follows_sweep:
+                m.set_sweep_range(s11[0].freq, s11[-1].freq)
+            m.findLocation(s11)
             m.updateLabels(s11, s21)
 
         for c in self.s11charts:
